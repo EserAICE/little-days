@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Little Days · Parenting Diary</title>
-<meta name="description" content="A daily diary of your two children, told through photos, videos and stories">
+<meta name="description" content="A daily diary of your children, told through photos, videos and stories">
 <meta name="theme-color" content="#fbf4ea">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
    IDEA: a photo album with two coloured ribbons: coral for the first child, teal for the second, violet for the two together
    LAYOUT: phone-first app; top bar with the date and a strip of days, scrolling day view, bottom tabs */
 :root{--bg:#fbf4ea;--paper:#fff;--ink:#2d2622;--mute:#7c6f66;--rule:#ecdfd0;--chip:#f4e9dc;
- --ke:#e8704f;--kj:#2f9a8a;--kb:#8a6bd1;--acc:#e8704f;--shadow:0 1px 2px rgba(80,50,30,.06),0 6px 20px rgba(80,50,30,.07)}
-@media(prefers-color-scheme:dark){:root{--bg:#1b1714;--paper:#262019;--ink:#f3ebe3;--mute:#ab9e93;--rule:#3a3129;--chip:#332a22;--ke:#f2896b;--kj:#4fbcab;--kb:#a68cec;--shadow:0 1px 2px rgba(0,0,0,.3)}}
+ --k0:#e8704f;--k1:#2f9a8a;--k2:#d4951c;--k3:#3f7fd6;--k4:#d65b8f;--kb:#8a6bd1;--acc:#e8704f;--shadow:0 1px 2px rgba(80,50,30,.06),0 6px 20px rgba(80,50,30,.07)}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1714;--paper:#262019;--ink:#f3ebe3;--mute:#ab9e93;--rule:#3a3129;--chip:#332a22;--k0:#f2896b;--k1:#4fbcab;--k2:#e8b04a;--k3:#6fa3f0;--k4:#ee7fab;--kb:#a68cec;--shadow:0 1px 2px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
@@ -30,7 +30,7 @@ svg{flex:none}
 /* top bar */
 .bar{flex:none;padding:calc(env(safe-area-inset-top) + 8px) 14px 0;background:var(--bg);border-bottom:1px solid var(--rule)}
 .r1{display:flex;align-items:center;gap:6px;height:40px}
-.brand{flex:1;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:-.02em}
+.brand{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;font-weight:800;font-size:16px;letter-spacing:-.02em}
 .brand img{width:28px;height:28px;border-radius:8px}
 .ib{min-width:40px;height:40px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;font-size:14px;position:relative;color:var(--ink)}
 .ib:active{background:var(--chip)}
@@ -107,6 +107,9 @@ img[src=""]{visibility:hidden}
 .memo .row button{flex:none;width:120px;text-align:left}
 .memo .row img{width:120px;height:120px;object-fit:cover;border-radius:14px;display:block;background:var(--chip)}
 .memo .row span{display:block;font-size:12.5px;margin-top:4px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kidrow{border-left:4px solid var(--c);padding:2px 0 2px 12px;margin:14px 0 4px}
+.kidrow .lbl{margin:0 0 2px;color:var(--c)}
+.kidrow .fld{margin:6px 0}
 /* chips */
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .chip{height:36px;padding:0 14px;border-radius:18px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule);font-size:14px;display:inline-flex;align-items:center;gap:6px}
@@ -147,7 +150,7 @@ details{font-size:14px;margin-top:10px}
 details summary{cursor:pointer;font-weight:700;color:var(--acc)}
 details ol{padding-left:20px;margin:8px 0;line-height:1.7}
 details code{font-size:12.5px;background:var(--chip);padding:1px 5px;border-radius:5px;word-break:break-all}
-.ok{color:var(--kj);font-weight:700}
+.ok{color:var(--k1);font-weight:700}
 /* overlays */
 .ov{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:0}}
@@ -201,27 +204,37 @@ details code{font-size:12.5px;background:var(--chip);padding:1px 5px;border-radi
 'use strict';
 
 
-const KIDS={
-  e:{name:'',sub:'',birth:'',c:'var(--ke)'},
-  j:{name:'',sub:'',birth:'',c:'var(--kj)'},
-  b:{name:'Together',sub:'',birth:'',c:'var(--kb)'}
-};
-function applyKids(k){if(!k)return false;KIDS.e.name=KIDS.e.sub=k.e.name;KIDS.e.birth=k.e.birth;KIDS.j.name=KIDS.j.sub=k.j.name;KIDS.j.birth=k.j.birth;
-  KIDS.b.sub=`${k.e.name} & ${k.j.name}`;KIDS.b.birth=k.j.birth;return true}
-const fill=s=>s.replace(/\{E\}/g,KIDS.e.name).replace(/\{J\}/g,KIDS.j.name);
-const brand=()=>KIDS.e.name?`${KIDS.e.name} & ${KIDS.j.name}`:'Little Days';
+const COLORS=['var(--k0)','var(--k1)','var(--k2)','var(--k3)','var(--k4)'],MAXK=5;
+const KIDS={b:{id:'b',name:'Together',sub:'',birth:'9999-12-31',c:'var(--kb)'}};
+let KL=[],ORDER=[];
+
+function hoch(n){return n}
+const joinSubs=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+
+function normKids(k){if(!k)return [];if(Array.isArray(k))return k;return ['e','j'].filter(x=>k[x]).map((x,i)=>({id:x,name:k[x].name,birth:k[x].birth,ci:i}))}
+function applyKids(list){
+  KL=normKids(list).filter(k=>k&&k.name&&k.birth).map(k=>({...k,sub:hoch(k.name),c:COLORS[(k.ci||0)%COLORS.length]})).sort((a,b)=>a.birth.localeCompare(b.birth)||a.id.localeCompare(b.id));
+  for(const id of Object.keys(KIDS))if(id!=='b')delete KIDS[id];
+  for(const k of KL)KIDS[k.id]=k;
+  ORDER=[...KL.map(k=>k.id),...(KL.length>1?['b']:[])];
+  KIDS.b.sub=joinSubs(KL.map(k=>k.sub));KIDS.b.birth=KL.length>1?KL[1].birth:'9999-12-31';
+  return KL.length>0}
+const KO=id=>KIDS[id]||{id,name:'?',sub:'',birth:'9999-12-31',c:'var(--mute)'};
+const firstBirth=()=>KL[0]?.birth||today();
+const bornKids=d=>KL.filter(k=>d>=k.birth);
+const brand=()=>KL.length?KL.map(k=>k.name).join(' · '):'Little Days';
 const poss=n=>n+(/s$/i.test(n)?"'":"'s");
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
-const ORDER=['e','j','b'];
+
 
 const CUES={
- e:['What did {E} say today that you want to remember word for word?','When did {E} laugh the hardest today?','Did {E} do something for the very first time today?','What kind thing did {E} do for {J} today?','What game or play is {E} completely into these days?','When did {E} dig in their heels today, and what was really going on inside?','What did {E} love eating today, and what did their face look like?','Which conversation with {E} would you like to keep from today?','Was anything upsetting or scary for {E} today?','Did {E} teach you anything today?','What song did {E} sing or what dance did they do today?','What was {E} like just before falling asleep?','What did {E} ask "why?" about today?','How did {E} tell you about something that happened while you were apart?','Describe one of {E}\'s expressions today, as if it were a photo.','If you left {E} one line about today, to read in ten years, what would it say?','What did {E} choose all by themselves today (clothes, a book, a toy)?','What story or pretend play did {E} make up today?','When you hugged {E} tight, what did they say?','How did {E}\'s voice sound when calling {J} today?'],
- j:['What was your favourite moment with {J} today?','What new movement or sound did {J} make today?','When did {J} smile the biggest today?','What did {J} eat today, and how much did they enjoy it?','What caught {J}\'s attention most today?','How did {J} watch {E} today?','How were {J}\'s naps and night sleep today?','Why did {J} cry today, and what helped?','How did it feel to hold {J}\'s little hand today?','Where did {J} go, or what did they see, for the first time today?','What word or action did {J} try to copy today?','Can you remember how {J} smelled and felt today?','Which toy did {J} play with the longest today?','If you told {J} about today a year from now, what would you say?','Who did {J} turn to look for today?','How did {J} say "no" today?','What went through your mind when {J}\'s eyes met yours?','If you wrote down {J}\'s babbling today, how would it look?'],
- b:['When did {E} and {J} laugh together today?','Did the two of them do anything together for the first time today?','Was there a small squabble, or a making-up, between them today?','When did you get to hug {E} and {J} at the same time?','Sketch one scene of the whole family together today.','What made you proudest as a parent today?','What was the hardest moment today, and what got you through it?','How do {E} and {J} call each other these days?','What did they look like asleep side by side?','What is one thing you are grateful to each of them for today?','What did the whole family eat together today, and what was the mood at the table?','What did {E} teach {J}, and what did {J} copy from {E}?']
+ child:['What did {N} say today that you want to remember word for word?','When did {N} laugh the hardest today?','Did {N} do something for the very first time today?','What kind thing did {N} do for {O} today?','What game or play is {N} completely into these days?','When did {N} dig in their heels today, and what was really going on inside?','What did {N} love eating today, and what did their face look like?','Which conversation with {N} would you like to keep from today?','Was anything upsetting or scary for {N} today?','Did {N} teach you anything today?','What song did {N} sing or what dance did they do today?','What was {N} like just before falling asleep?','What did {N} ask "why?" about today?','How did {N} tell you about something that happened while you were apart?','Describe one of {N}\'s expressions today, as if it were a photo.','If you left {N} one line about today, to read in ten years, what would it say?','What did {N} choose all by themselves today (clothes, a book, a toy)?','What story or pretend play did {N} make up today?','When you hugged {N} tight, what did they say?','How did {N}\'s voice sound when calling {O} today?'],
+ baby:['What was your favourite moment with {N} today?','What new movement or sound did {N} make today?','When did {N} smile the biggest today?','What did {N} eat today, and how much did they enjoy it?','What caught {N}\'s attention most today?','How did {N} watch {O} today?','How were {N}\'s naps and night sleep today?','Why did {N} cry today, and what helped?','How did it feel to hold {N}\'s little hand today?','Where did {N} go, or what did they see, for the first time today?','What word or action did {N} try to copy today?','Can you remember how {N} smelled and felt today?','Which toy did {N} play with the longest today?','If you told {N} about today a year from now, what would you say?','Who did {N} turn to look for today?','How did {N} say "no" today?','What went through your mind when {N}\'s eyes met yours?','If you wrote down {N}\'s babbling today, how would it look?'],
+ b:['When did {ALL} laugh together today?','Did the children do anything together for the first time today?','Was there a small squabble, or a making-up, between them today?','When did you get to hug {ALL} all at once?','Sketch one scene of the whole family together today.','What made you proudest as a parent today?','What was the hardest moment today, and what got you through it?','How do the children call each other these days?','What did they look like asleep side by side?','What are you grateful to each of them for today?','What did the whole family eat together today, and what was the mood at the table?','What did they teach each other, or copy from each other, today?']
 };
 const PHOTO_CUES=['What happened just before you took this photo?','What sounds could you hear in this moment?','What do you think your child was thinking right then?','Who was behind the camera, and what were they doing?','What smell or weather does this photo bring back?','If you told your child about this moment in one sentence, what would it be?','What happened right after this?','Why did you pick up the camera at this moment?','What is your favourite part of this photo?','What would you add for your child, looking at this photo years from now?'];
 const VIDEO_CUES=['What is your child saying in this video?','What made you start recording?','What happened after the video ended?','What is the story just outside the frame?'];
-const TITLE_EX={e:'e.g. First time down the big slide alone',j:'e.g. The day {J} first said "Mama"',b:'e.g. Chasing bubbles together in the afternoon'};
+const TITLE_EX={child:'e.g. First time down the big slide alone',baby:'e.g. The day {N} first said "Mama"',b:'e.g. Chasing bubbles together in the afternoon'};
 
 
 const $=(s,r=document)=>r.querySelector(s);
@@ -236,17 +249,22 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmtLong=s=>pd(s).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 const fmtShort=s=>pd(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const dayN=(birth,s)=>Math.round((pd(s)-pd(birth))/864e5)+1;
+function monthsOld(birth,s){const b=pd(birth),d=pd(s);let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth();if(d.getDate()<b.getDate())m--;return m}
 function ageOf(birth,s){
-  const b=pd(birth),d=pd(s);if(d<b)return null;
-  let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth();if(d.getDate()<b.getDate())m--;
+  if(s<birth)return null;const m=monthsOld(birth,s);
   if(m<1){const n=dayN(birth,s);return `${n} day${n>1?'s':''} old`}
   if(m<24)return `${m} month${m>1?'s':''}`;
   const y=Math.floor(m/12),r=m%12;return `${y} years${r?` ${r} month${r>1?'s':''}`:''}`;
 }
-const born=(k,s)=>s>=KIDS[k].birth;
+const born=(k,s)=>k==='b'?bornKids(s).length>1:!!KIDS[k]&&s>=KIDS[k].birth;
 const mb=n=>n>1e9?(n/1e9).toFixed(1)+'GB':(n/1e6).toFixed(n>1e8?0:1)+'MB';
 function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
-const pick=(list,seed)=>fill(list[seed%list.length]);
+const pick=(list,seed)=>list[seed%list.length];
+const kindOf=(k,d)=>k==='b'?'b':monthsOld(KO(k).birth,d)<18?'baby':'child';
+function sib(k,d){const o=bornKids(d).filter(x=>x.id!==k);return o.length?o[hash(d+k+'o')%o.length]:null}
+function fillQ(q,k,d){return q.replace(/\{N\}/g,KO(k).sub).replace(/\{O\}/g,sib(k,d)?.sub||'').replace(/\{ALL\}/g,joinSubs(bornKids(d).map(x=>x.sub)))}
+function cueList(k,d){const l=CUES[kindOf(k,d)];return sib(k,d)?l:l.filter(q=>!q.includes('{O}'))}
+function freshCue(k,d){return fillQ(pick(cueList(k,d),hash(d+k)+(cueShift[d+k]||0)),k,d)}
 const debounce=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
 let toastT;function toast(msg,ms=2600){$('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.append(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),ms)}
 const I={
@@ -287,23 +305,23 @@ function hasOn(d){const s=new Set();const dy=days.get(d);if(dy)for(const k of OR
 
 let cur=today(),view='today',cueShift={},albumF='all',storyQ='',storyN=40;
 const sv=()=>$('#view');
-function route(){const t=(location.hash||'#today').slice(1).split('/')[0];view=['today','album','stories','settings'].includes(t)?t:'today';if(!KIDS.e.name)view='setup';$('#tabs').classList.toggle('hide',view==='setup');
+function route(){const t=(location.hash||'#today').slice(1).split('/')[0];view=['today','album','stories','settings'].includes(t)?t:'today';if(!KL.length)view='setup';if(view!=='settings')draft=null;$('#tabs').classList.toggle('hide',view==='setup');
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===view));render();sv().scrollTop=0}
 function render(){renderBar();({today:renderToday,album:renderAlbum,stories:renderStories,settings:renderSettings,setup:renderSetup})[view]()}
-function goDay(d){cur=d<KIDS.e.birth?KIDS.e.birth:d>today()?today():d;if(view!=='today')location.hash='#today';else{render();sv().scrollTop=0}}
+function goDay(d){cur=d<firstBirth()?firstBirth():d>today()?today():d;if(view!=='today')location.hash='#today';else{render();sv().scrollTop=0}}
 
 function renderBar(){
   const b=$('#bar');
-  if(view!=='today'){b.innerHTML=`<div class="r1"><div class="brand"><img src="icon-192.png" alt="">${esc(brand())}</div></div><div class="hd"><h1>${{album:'Album',stories:'Our stories',settings:'Settings'}[view]||'Welcome'}</h1></div>`;return}
-  const t=today(),ages=ORDER.slice(0,2).filter(k=>born(k,cur)).map(k=>`<span class="age" style="--c:${KIDS[k].c}"><i></i>${esc(KIDS[k].name)} · ${ageOf(KIDS[k].birth,cur)} · day ${dayN(KIDS[k].birth,cur).toLocaleString()}</span>`).join('');
+  if(view!=='today'){b.innerHTML=`<div class="r1"><div class="brand"><img src="icon-192.png" alt=""><span style="overflow:hidden;text-overflow:ellipsis">${esc(brand())}</span></div></div><div class="hd"><h1>${{album:'Album',stories:'Our stories',settings:'Settings'}[view]||'Welcome'}</h1></div>`;return}
+  const t=today(),ages=bornKids(cur).map(k=>k.id).map(k=>`<span class="age" style="--c:${KIDS[k].c}"><i></i>${esc(KIDS[k].name)} · ${ageOf(KIDS[k].birth,cur)} · day ${dayN(KIDS[k].birth,cur).toLocaleString()}</span>`).join('');
   let strip='';const end=addD(cur,4)>t?t:addD(cur,4);
-  for(let i=20;i>=0;i--){const d=addD(end,-i);if(d<KIDS.e.birth)continue;const dd=pd(d),h=hasOn(d);
+  for(let i=20;i>=0;i--){const d=addD(end,-i);if(d<firstBirth())continue;const dd=pd(d),h=hasOn(d);
     strip+=`<button data-act="day" data-d="${d}" class="${d===cur?'on':''} ${d===t?'td':''}" aria-label="${fmtLong(d)}"><small>${WD[dd.getDay()]}</small>${dd.getDate()}<span class="dots">${ORDER.filter(k=>h.has(k)).map(k=>`<i style="--c:${KIDS[k].c}"></i>`).join('')}</span></button>`}
-  b.innerHTML=`<div class="r1"><div class="brand"><img src="icon-192.png" alt="">${esc(brand())}</div>
+  b.innerHTML=`<div class="r1"><div class="brand"><img src="icon-192.png" alt=""><span style="overflow:hidden;text-overflow:ellipsis">${esc(brand())}</span></div>
     ${cur!==t?`<button class="ib" data-act="day" data-d="${t}">Today</button>`:''}
     <button class="ib" data-act="day" data-d="${addD(cur,-1)}" aria-label="Previous day">${I.back}</button>
     <button class="ib" data-act="day" data-d="${addD(cur,1)}" aria-label="Next day" ${cur>=t?'disabled style="opacity:.3"':''}>${I.next}</button>
-    <label class="ib" aria-label="Pick a date">${I.cal}<input type="date" id="pick" value="${cur}" min="${KIDS.e.birth}" max="${t}"></label></div>
+    <label class="ib" aria-label="Pick a date">${I.cal}<input type="date" id="pick" value="${cur}" min="${firstBirth()}" max="${t}"></label></div>
   <div class="hd"><h1>${fmtLong(cur)}<small>${pd(cur).getFullYear()}${cur===t?' · Today':''}</small></h1></div>
   <div class="ages">${ages}</div><div class="strip" id="strip">${strip}</div>`;
   const on=$('#strip .on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
@@ -311,23 +329,23 @@ function renderBar(){
 function refreshDots(){if(view!=='today')return;const st=$('#strip');if(!st)return;st.querySelectorAll('button').forEach(btn=>{const h=hasOn(btn.dataset.d);btn.querySelector('.dots').innerHTML=ORDER.filter(k=>h.has(k)).map(k=>`<i style="--c:${KIDS[k].c}"></i>`).join('')})}
 
 
-function cueFor(k,d){const saved=days.get(d)?.[k]?.q;if(saved)return saved;return pick(CUES[k],hash(d+k)+(cueShift[d+k]||0))}
-function milestones(d){const out=[];for(const k of ['e','j']){if(!born(k,d))continue;const n=dayN(KIDS[k].birth,d),b=pd(KIDS[k].birth),x=pd(d),y=x.getFullYear()-b.getFullYear();
+function cueFor(k,d){return days.get(d)?.[k]?.q||freshCue(k,d)}
+function milestones(d){const out=[];for(const{id:k}of KL){if(!born(k,d))continue;const n=dayN(KIDS[k].birth,d),b=pd(KIDS[k].birth),x=pd(d),y=x.getFullYear()-b.getFullYear();
   if(n===1)out.push([k,`The day ${KIDS[k].name} was born`]);
   else if(y>0&&x.getMonth()===b.getMonth()&&x.getDate()===b.getDate())out.push([k,`${poss(KIDS[k].name)} ${ord(y)} birthday`]);
   else if(n%100===0)out.push([k,`${KIDS[k].name} is ${n.toLocaleString()} days old`])}return out}
 function momentHTML(m){
-  const k=KIDS[m.kid],items=m.media.filter(id=>media.has(id));
+  const k=KO(m.kid),items=m.media.filter(id=>media.has(id));
   const car=items.length?`<div class="car ${items.length>1?'multi':''}">${items.map((id,i)=>{const x=media.get(id);return `<button class="it" data-act="view" data-m="${m.id}" data-i="${i}" aria-label="View larger"><img src="${murl(id,x.kind==='video')}" alt="" loading="lazy">${x.kind==='video'?`<span class="play">${I.play}</span>`:''}${i===0&&items.length>1?`<span class="cnt">${items.length}</span>`:''}</button>`}).join('')}</div>`:'';
   return `<article class="mo" style="--c:${k.c}">${car}<div class="mt"><button class="ib ed" data-act="edit" data-m="${m.id}" aria-label="Edit">${I.dots}</button>
    ${m.kid==='b'||view!=='today'?`<span class="tag"><i></i>${k.name}</span>`:''}<h3>${esc(m.title||'Untitled moment')}</h3>${m.prompt&&m.story?`<div class="q">${esc(m.prompt)}</div>`:''}${m.story?`<p>${esc(m.story)}</p>`:''}</div></article>`}
 function renderToday(){
   const d=cur,v=sv(),dy=days.get(d)||{};let h='';
   for(const[k,txt]of milestones(d))h+=`<div class="hi" style="--c:${KIDS[k].c}"><span class="av" style="--c:${KIDS[k].c}">${esc(KIDS[k].name[0])}</span><div><b>${esc(txt)}</b><br><span style="font-size:13px;color:var(--mute)">Make today one to remember.</span></div></div>`;
-  if(!born('j',d))h+=`<p class="note">${dayN(d,KIDS.j.birth)-1} days until ${esc(KIDS.j.name)} is born.</p>`;
+  for(const u of KL.filter(x=>d<x.birth))h+=`<p class="note">${dayN(d,u.birth)-1} days until ${esc(u.name)} is born.</p>`;
   for(const k of ORDER){if(!born(k,d))continue;const K=KIDS[k],q=cueFor(k,d),txt=dy[k]?.text||'',ms=momentsOn(d).filter(m=>m.kid===k);
     h+=`<section class="card" style="--c:${K.c}" data-k="${k}">
-      <div class="ch"><span class="av">${k==='b'?'♥':esc(K.name[0])}</span><h2>${esc(k==='b'?KIDS.b.sub+', together':poss(K.name)+' day')}<small>${k==='b'?'The day they made together':`${ageOf(K.birth,d)} · day ${dayN(K.birth,d).toLocaleString()}`}</small></h2></div>
+      <div class="ch"><span class="av">${k==='b'?'♥':esc(K.name[0])}</span><h2>${esc(k==='b'?joinSubs(bornKids(d).map(x=>x.sub))+', together':poss(K.name)+' day')}<small>${k==='b'?'The day they made together':`${ageOf(K.birth,d)} · day ${dayN(K.birth,d).toLocaleString()}`}</small></h2></div>
       <div class="cue"><div style="flex:1"><b>Today's prompt</b><p data-q="${k}">${esc(q)}</p></div><button class="ib" data-act="cue" data-k="${k}" aria-label="Another prompt">${I.shuf}</button></div>
       <textarea class="story" data-k="${k}" placeholder="Follow the prompt and write whatever comes to mind." rows="3">${esc(txt)}</textarea>
       <div class="saved" data-s="${k}"></div>
@@ -336,7 +354,7 @@ function renderToday(){
     </section>`}
 
   const md=d.slice(5),past=moments.filter(m=>m.date.slice(5)===md&&m.date<d&&m.media.some(id=>media.has(id))).sort((a,b)=>b.date.localeCompare(a.date));
-  if(past.length)h+=`<section class="memo"><h2>On this day</h2><div class="row">${past.map(m=>{const id=m.media.find(i=>media.has(i));return `<button data-act="view" data-m="${m.id}" data-i="0"><img src="${murl(id,true)}" alt=""><span><b>${(n=>n+(n>1?' years':' year')+' ago')(pd(d).getFullYear()-pd(m.date).getFullYear())}</b> · ${esc(m.title||KIDS[m.kid].name)}</span></button>`}).join('')}</div></section>`;
+  if(past.length)h+=`<section class="memo"><h2>On this day</h2><div class="row">${past.map(m=>{const id=m.media.find(i=>media.has(i));return `<button data-act="view" data-m="${m.id}" data-i="0"><img src="${murl(id,true)}" alt=""><span><b>${(n=>n+(n>1?' years':' year')+' ago')(pd(d).getFullYear()-pd(m.date).getFullYear())}</b> · ${esc(m.title||KO(m.kid).name)}</span></button>`}).join('')}</div></section>`;
   v.innerHTML=h;
   v.querySelectorAll('textarea.story').forEach(autoGrow);
 }
@@ -353,11 +371,11 @@ function renderAlbum(){
   const f=albumF,v=sv();
   const list=moments.filter(m=>f==='all'||f==='video'||m.kid===f).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
   const items=[];for(const m of list)m.media.forEach((id,i)=>{const x=media.get(id);if(x&&(f!=='video'||x.kind==='video'))items.push({m,id,i,x})});
-  let h=`<div class="chips">${[['all','All'],['e',esc(KIDS.e.name)],['j',esc(KIDS.j.name)],['b','Together'],['video','Videos']].map(([k,n])=>`<button class="chip ${f===k?'on':''}" data-act="af" data-f="${k}" style="--c:${KIDS[k]?.c||'var(--acc)'}">${KIDS[k]?'<i></i>':''}${n}</button>`).join('')}</div>`;
+  let h=`<div class="chips">${[['all','All'],...KL.map(k=>[k.id,esc(k.name)]),...(KL.length>1?[['b','Together']]:[]),['video','Videos']].map(([k,n])=>`<button class="chip ${f===k?'on':''}" data-act="af" data-f="${k}" style="--c:${KIDS[k]?.c||'var(--acc)'}">${KIDS[k]?'<i></i>':''}${n}</button>`).join('')}</div>`;
   if(!items.length){v.innerHTML=h+`<div class="empty">${I.photo}No photos yet.<br>Add your children's moments from the Today tab.</div>`;return}
   let month='';
   for(const it of items){const mo=it.m.date.slice(0,7);if(mo!==month){if(month)h+='</div>';month=mo;const[y,m]=mo.split('-');h+=`<div class="mh">${new Date(+y,+m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</div><div class="grid">`}
-    h+=`<button data-act="view" data-m="${it.m.id}" data-i="${it.i}" style="--c:${KIDS[it.m.kid].c}" aria-label="${esc(it.m.title)}"><img src="${murl(it.id,true)}" alt="" loading="lazy"><span class="k"></span>${it.x.kind==='video'?`<span class="v">▶ ${it.x.dur?Math.floor(it.x.dur/60)+':'+pad(Math.round(it.x.dur%60)):''}</span>`:''}</button>`}
+    h+=`<button data-act="view" data-m="${it.m.id}" data-i="${it.i}" style="--c:${KO(it.m.kid).c}" aria-label="${esc(it.m.title)}"><img src="${murl(it.id,true)}" alt="" loading="lazy"><span class="k"></span>${it.x.kind==='video'?`<span class="v">▶ ${it.x.dur?Math.floor(it.x.dur/60)+':'+pad(Math.round(it.x.dur%60)):''}</span>`:''}</button>`}
   v.innerHTML=h+'</div>';
 }
 
@@ -373,27 +391,36 @@ function renderStoryList(){
       for(const m of momentsOn(d).filter(m=>m.kid===k)){if(q&&![m.title,m.story,m.prompt].join(' ').toLowerCase().includes(q))continue;const id=m.media.find(i=>media.has(i));
         lines+=`<button class="ln" data-act="view" data-m="${m.id}" data-i="0" style="--c:${K.c};width:100%;text-align:left">${id?`<img src="${murl(id,true)}" alt="">`:''}<div class="tx"><span class="tag"><i></i>${esc(K.name)}</span><b>${esc(m.title||'Untitled moment')}</b><span>${esc(m.story||'')}</span></div></button>`}}
     if(!lines)continue;if(++n>storyN){h+=`<button class="btn wide" style="width:100%" data-act="more">Show more</button>`;break}
-    h+=`<section class="day"><button class="dh" data-act="day" data-d="${d}"><b>${fmtShort(d)}</b><small>${['e','j'].filter(k=>born(k,d)).map(k=>esc(KIDS[k].name)+' '+ageOf(KIDS[k].birth,d)).join(' · ')}</small></button>${lines}</section>`}
+    h+=`<section class="day"><button class="dh" data-act="day" data-d="${d}"><b>${fmtShort(d)}</b><small>${bornKids(d).map(k=>esc(k.name)+' '+ageOf(k.birth,d)).join(' · ')}</small></button>${lines}</section>`}
   $('#sl').innerHTML=h||`<div class="empty">${I.search}${q?'No stories match.':'No stories yet.'}</div>`;
 }
 
 
-function kidsForm(first){const k=settings.kids||{e:{name:'',birth:''},j:{name:'',birth:''}},t=today();
+const KORD=['First child','Second child','Third child','Fourth child','Fifth child'];
+let draft=null;
+function newKid(){const used=new Set((draft||[]).map(k=>k.id)),ci=[0,1,2,3,4].find(c=>!(draft||[]).some(k=>k.ci===c))??0;
+  const id=['e','j'].find(x=>!used.has(x))||'k'+uid().slice(0,8);return{id,name:'',birth:'',ci}}
+function kidsForm(first){
+  if(!draft)draft=KL.length?KL.map(({id,name,birth,ci})=>({id,name,birth,ci})):[newKid()];
+  const t=today();
   return `<p>${first?'Just once, to get started. ':''}Your children's names and birthdays are kept <b>only on this phone</b>. They are never put in the app's code or sent anywhere online. (They are included in your backup file.)</p>
-  <label class="fld"><span>Older child's name</span><input id="ken" value="${esc(k.e.name)}" maxlength="12" autocomplete="off"></label>
-  <label class="fld"><span>Older child's birthday</span><input id="keb" type="date" max="${t}" value="${esc(k.e.birth)}"></label>
-  <label class="fld"><span>Younger child's name</span><input id="kjn" value="${esc(k.j.name)}" maxlength="12" autocomplete="off"></label>
-  <label class="fld"><span>Younger child's birthday (or due date)</span><input id="kjb" type="date" value="${esc(k.j.birth)}"></label>
-  <div class="acts"><button class="btn pri" data-act="savekids">${first?'Get started':'Save'}</button>${first?'<button class="btn" data-act="restore">Restore a backup</button>':''}</div>
+  <div class="lbl">How many children?</div>
+  <div class="chips">${[1,2,3,4,5].map(n=>`<button class="chip ${draft.length===n?'on':''}" data-act="kcount" data-n="${n}">${n}</button>`).join('')}</div>
+  ${draft.map((k,i)=>`<div class="kidrow" style="--c:${COLORS[k.ci]}"><div class="lbl">${draft.length>1?KORD[i]:'Your child'}</div>
+    <label class="fld"><span>Name</span><input data-kn="${i}" value="${esc(k.name)}" maxlength="12" autocomplete="off"></label>
+    <label class="fld"><span>Birthday (or due date)</span><input data-kb="${i}" type="date" value="${esc(k.birth)}"></label></div>`).join('')}
+  <div class="acts" style="margin-top:12px"><button class="btn pri" data-act="savekids">${first?'Get started':'Save'}</button>${first?'<button class="btn" data-act="restore">Restore a backup</button>':''}</div>
   <div class="prog hide" id="bprog"><span></span><progress max="1" value="0"></progress></div>`}
-function renderSetup(){sv().innerHTML=`<section class="sec"><h2>${I.cal}Our children</h2>${kidsForm(true)}</section>`}
+function redrawKids(){const h=$('#kidsbox');if(h)h.innerHTML=kidsForm(view==='setup')}
+function renderSetup(){sv().innerHTML=`<section class="sec"><h2>${I.cal}Our children</h2><div id="kidsbox">${kidsForm(true)}</div></section>`}
 async function saveKids(){
-  const v=id=>$(id).value.trim(),k={e:{name:v('#ken'),birth:v('#keb')},j:{name:v('#kjn'),birth:v('#kjb')}};
-  if(!k.e.name||!k.j.name)return toast('Please enter both names.');
-  if(!/^\d{4}-\d\d-\d\d$/.test(k.e.birth)||!/^\d{4}-\d\d-\d\d$/.test(k.j.birth))return toast('Please pick both birthdays.');
-  if(k.e.birth>k.j.birth)return toast('The older child\'s birthday should come first.');
-  settings.kids=k;await dbPut('kv',settings,'settings');applyKids(k);
-  if(cur<KIDS.e.birth)cur=today();
+  const k=draft.map(x=>({...x,name:x.name.trim()}));
+  if(k.some(x=>!x.name))return toast('Please enter every name.');
+  if(k.some(x=>!/^\d{4}-\d\d-\d\d$/.test(x.birth)))return toast('Please pick every birthday.');
+  const gone=KL.filter(x=>!k.some(y=>y.id===x.id));
+  if(gone.length&&!confirm(`Remove ${gone.map(x=>x.name).join(', ')} from the app? Entries already written are kept, and stay in backups. Continue?`))return;
+  settings.kids=k;await dbPut('kv',settings,'settings');applyKids(k);draft=null;
+  if(cur<firstBirth())cur=today();
   toast('Saved.');if(view==='setup')location.hash='#today';route();
 }
 
@@ -425,7 +452,7 @@ function renderSettings(){
     <div class="prog hide" id="bprog"><span></span><progress max="1" value="0"></progress></div>
     <p id="usage" style="margin:10px 0 0"></p>
   </section>
-  <section class="sec"><h2>${I.cal}Our children</h2>${kidsForm()}</section>`;
+  <section class="sec"><h2>${I.cal}Our children</h2><div id="kidsbox">${kidsForm()}</div></section>`;
   showUsage();
 }
 async function showUsage(){const u=$('#usage');if(!u||!navigator.storage?.estimate)return;try{const e=await navigator.storage.estimate(),p=await navigator.storage.persisted?.();
@@ -465,7 +492,7 @@ async function prepare(src){
 let ed=null;
 function openEditor(opt){
   const m=opt.id?moments.find(x=>x.id===opt.id):null;
-  ed={id:m?.id,date:m?.date||opt.date||cur,kid:m?.kid||opt.kid||'e',title:m?.title||'',story:m?.story||'',prompt:m?.prompt||'',shift:0,
+  ed={id:m?.id,date:m?.date||opt.date||cur,kid:m?.kid||opt.kid||KL[0].id,title:m?.title||'',story:m?.story||'',prompt:m?.prompt||'',shift:0,
     items:(m?.media||[]).filter(id=>media.has(id)).map(id=>({id,rec:media.get(id),old:true})),removed:[],busy:0,taken:null};
   const el=document.createElement('div');el.className='ov';el.id='ed';
   openOv(el,()=>{for(const it of ed?.items||[])if(!it.old&&it.url)URL.revokeObjectURL(it.url);ed=null});
@@ -475,7 +502,7 @@ function openEditor(opt){
 function edCue(){if(ed.prompt)return ed.prompt;const vid=ed.items.length&&ed.items.every(i=>i.rec.kind==='video');const list=vid?VIDEO_CUES:PHOTO_CUES;return pick(list,hash(ed.date+ed.kid+(ed.id||''))+ed.shift)}
 function thumbOf(it){if(it.old)return murl(it.id,true);if(!it.url){const b=it.rec.thumb||(it.rec.kind==='image'?it.rec.blob:null);it.url=b?URL.createObjectURL(b):''}return it.url}
 function drawEditor(){
-  const el=$('#ed');if(!el||!ed)return;const K=KIDS[ed.kid],kids=ORDER.filter(k=>born(k,ed.date));
+  const el=$('#ed');if(!el||!ed)return;const K=KO(ed.kid),kids=ORDER.filter(k=>born(k,ed.date)||k===ed.kid);
   const takenDay=ed.items.length?ymd(new Date(Math.min(...ed.items.map(i=>i.rec.taken||Infinity)))):null;
   el.style.setProperty('--c',K.c);
   el.innerHTML=`<div class="top"><button class="ib" data-act="close">Cancel</button><h2>${ed.id?'Edit moment':'New moment'}</h2><button class="btn pri" data-act="save" style="height:38px" ${ed.busy?'disabled':''}>Save</button></div>
@@ -484,12 +511,12 @@ function drawEditor(){
       <button class="add" data-act="edadd">${I.photo}This phone</button><button class="add" data-act="edgp">${I.gp}Google Photos</button></div>
     <div class="prog ${ed.busy?'':'hide'}" id="edp"><span>Preparing photos and videos…</span><progress max="1" value="0"></progress></div>
     <div class="lbl">Whose moment is it?</div>
-    <div class="chips" style="margin:0">${kids.map(k=>`<button class="chip ${ed.kid===k?'on':''}" data-act="kid" data-k="${k}" style="--c:${KIDS[k].c}"><i></i>${esc(k==='b'?KIDS.b.sub+' together':KIDS[k].name)}</button>`).join('')}</div>
+    <div class="chips" style="margin:0">${kids.map(k=>`<button class="chip ${ed.kid===k?'on':''}" data-act="kid" data-k="${k}" style="--c:${KIDS[k].c}"><i></i>${esc(k==='b'?'All together':KIDS[k].name)}</button>`).join('')}</div>
     <div class="lbl">Date</div>
-    <div class="chips" style="margin:0;align-items:center"><label class="chip" style="position:relative">${I.cal.replace('<svg','<svg width="16" height="16"')} ${fmtShort(ed.date)}<input type="date" id="eddate" value="${ed.date}" min="${KIDS.e.birth}" max="${today()}" style="position:absolute;inset:0;opacity:0"></label>
-      ${takenDay&&takenDay!==ed.date&&takenDay>=KIDS.e.birth&&takenDay<=today()?`<button class="chip" data-act="usetaken" data-d="${takenDay}">Move to the day it was taken (${pd(takenDay).toLocaleDateString('en-US',{month:'short',day:'numeric'})})</button>`:''}</div>
+    <div class="chips" style="margin:0;align-items:center"><label class="chip" style="position:relative">${I.cal.replace('<svg','<svg width="16" height="16"')} ${fmtShort(ed.date)}<input type="date" id="eddate" value="${ed.date}" min="${firstBirth()}" max="${today()}" style="position:absolute;inset:0;opacity:0"></label>
+      ${takenDay&&takenDay!==ed.date&&takenDay>=firstBirth()&&takenDay<=today()?`<button class="chip" data-act="usetaken" data-d="${takenDay}">Move to the day it was taken (${pd(takenDay).toLocaleDateString('en-US',{month:'short',day:'numeric'})})</button>`:''}</div>
     <div class="lbl">Title</div>
-    <input class="title-in" id="edtitle" placeholder="${esc(fill(TITLE_EX[ed.kid]))}" value="${esc(ed.title)}" maxlength="80">
+    <input class="title-in" id="edtitle" placeholder="${esc(fillQ(TITLE_EX[kindOf(ed.kid,ed.date)],ed.kid,ed.date))}" value="${esc(ed.title)}" maxlength="80">
     <div class="cue" style="margin:16px 0 8px"><div style="flex:1"><b>Story prompt</b><p id="edq">${esc(edCue())}</p></div><button class="ib" data-act="edcue" aria-label="Another prompt">${I.shuf}</button></div>
     <textarea class="big" id="edstory" placeholder="Follow the prompt and tell the story of this moment.">${esc(ed.story)}</textarea>
     ${ed.id?`<button class="btn wide" data-act="delmo" style="width:100%;margin-top:22px;color:#c0392b">Delete this moment</button>`:''}
@@ -604,7 +631,7 @@ async function googlePhotos(target){
 
 
 function openViewer(mid,idx){
-  const m=moments.find(x=>x.id===mid);if(!m)return;const ids=m.media.filter(id=>media.has(id)),K=KIDS[m.kid];
+  const m=moments.find(x=>x.id===mid);if(!m)return;const ids=m.media.filter(id=>media.has(id)),K=KO(m.kid);
   const el=document.createElement('div');el.className='ov viewer';
   el.innerHTML=`<div class="top"><button class="ib" data-act="close" aria-label="Close">${I.x}</button><h2 id="vn" style="font-size:14px;font-weight:500">${ids.length>1?`${idx+1} / ${ids.length}`:''}</h2><button class="ib" data-act="edit" data-m="${m.id}">Edit</button></div>
     <div class="vs" id="vs">${ids.map(id=>{const x=media.get(id);return `<div>${x.kind==='video'?`<video src="${murl(id)}" poster="${murl(id,true)}" controls playsinline preload="metadata"></video>`:`<img src="${murl(id)}" alt="">`}</div>`}).join('')||'<div></div>'}</div>
@@ -673,7 +700,7 @@ document.addEventListener('click',async e=>{
   switch(a){
     case 'day':goDay(b.dataset.d);break;
     case 'gotoday':closeOv();setTimeout(()=>goDay(b.dataset.d),50);break;
-    case 'cue':{const k=b.dataset.k,d=cur;cueShift[d+k]=(cueShift[d+k]||0)+1;const dy=days.get(d)||{date:d};const q=pick(CUES[k],hash(d+k)+cueShift[d+k]);
+    case 'cue':{const k=b.dataset.k,d=cur;cueShift[d+k]=(cueShift[d+k]||0)+1;const dy=days.get(d)||{date:d};const q=freshCue(k,d);
       dy[k]={...(dy[k]||{text:''}),q};days.set(d,dy);dbPut('days',dy);const p=$(`[data-q="${k}"]`);if(p)p.textContent=q;break}
     case 'add':pickFiles(b.dataset.k);break;
     case 'gp':googlePhotos(b.dataset.k);break;
@@ -687,7 +714,7 @@ document.addEventListener('click',async e=>{
     case 'rm':{syncEd();const[it]=ed.items.splice(+b.dataset.i,1);if(it.old)ed.removed.push(it.id);else if(it.url)URL.revokeObjectURL(it.url);drawEditor();break}
     case 'cover':{syncEd();const[it]=ed.items.splice(+b.dataset.i,1);ed.items.unshift(it);drawEditor();break}
     case 'kid':syncEd();ed.kid=b.dataset.k;drawEditor();break;
-    case 'usetaken':syncEd();ed.date=b.dataset.d;if(!born(ed.kid,ed.date))ed.kid='e';drawEditor();break;
+    case 'usetaken':syncEd();ed.date=b.dataset.d;if(!born(ed.kid,ed.date))ed.kid=(bornKids(ed.date)[0]||KL[0]).id;drawEditor();break;
     case 'edcue':syncEd();ed.prompt='';ed.shift++;$('#edq').textContent=edCue();break;
     case 'af':albumF=b.dataset.f;renderAlbum();break;
     case 'more':storyN+=40;renderStoryList();break;
@@ -695,13 +722,14 @@ document.addEventListener('click',async e=>{
       settings.clientId=v;tok=null;await dbPut('kv',settings,'settings');if(v)loadGIS().catch(()=>{});renderSettings();toast(v?'Saved.':'Client ID removed.');break}
     case 'gptest':try{await getToken();const s=$('#gpst');if(s)s.innerHTML='<span class="ok">● Connected to Google Photos.</span>'}catch(err){toast(err.message,4000)}break;
     case 'savekids':saveKids();break;
+    case 'kcount':{const n=+b.dataset.n;while(draft.length<n)draft.push(newKid());draft.length=n;redrawKids();break}
     case 'backup':backup();break;
     case 'restore':$('#zipin').click();break;
     case 'install':if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;renderSettings()}break;
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='eddate'&&ed&&e.target.value){syncEd();ed.date=e.target.value;if(!born(ed.kid,ed.date))ed.kid='e';drawEditor()}});
-document.addEventListener('input',e=>{if(e.target.id==='edstory'||e.target.id==='edtitle')syncEd()});
+document.addEventListener('change',e=>{if(e.target.id==='eddate'&&ed&&e.target.value){syncEd();ed.date=e.target.value;if(!born(ed.kid,ed.date))ed.kid=(bornKids(ed.date)[0]||KL[0]).id;drawEditor()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='edstory'||t.id==='edtitle')syncEd();if(draft&&t.dataset.kn)draft[+t.dataset.kn].name=t.value;if(draft&&t.dataset.kb)draft[+t.dataset.kb].birth=t.value});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='settings')renderSettings()});
 
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&today()!==lastDay){if(cur===lastDay)cur=today();lastDay=today();if(!ovs.length)render()}});

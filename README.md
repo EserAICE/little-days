@@ -1,15 +1,17 @@
 # Little Days · Parenting Diary
 
-The English edition of a parenting diary for two children: a few lines and some photos every day.
+The English edition of a parenting diary for one to five children: a few lines and some photos every day.
 Address: https://eseraice.github.io/little-days/ (Korean edition: https://eseraice.github.io/yuljae/)
 
-The first time you open it, enter your children's names and birthdays. They are stored **only on your phone**; the code contains no information about any child.
+The first time you open it, choose how many children you have (1–5) and enter their names and birthdays. They are stored **only on your phone**; the code contains no information about any child.
 
 ## What it does
-- **Today**: a card for each child and one for the two together. Each card shows a writing prompt (tap ↻ for another) and saves what you write automatically.
+- **Today**: a card for each child, plus one for them together when there are two or more. Each card shows a writing prompt (tap ↻ for another) and saves what you write automatically.
 - **Photos & videos** / **Google Photos**: add several at once, give them a title and tell the story behind them, with photo prompts to get you started.
 - Birthdays and every 100th day are marked, and "On this day" shows photos from past years.
 - **Album** (by month; filter by child, together, or videos), **Stories** (read and search everything), **Settings** (Google Photos, backup & restore, install).
+
+- Prompts follow each child's age (baby prompts under 18 months). Change the children any time in Settings → Our children.
 
 ## Where your diary lives
 Everything you write, every photo and video, stays on your phone (browser storage). Only the app code is on GitHub.

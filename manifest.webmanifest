@@ -2,7 +2,7 @@
   "id": "/little-days/",
   "name": "Little Days · Parenting Diary",
   "short_name": "Little Days",
-  "description": "A daily diary of your two children, told through photos, videos and stories.",
+  "description": "A daily diary of your children, told through photos, videos and stories.",
   "lang": "en",
   "start_url": "./#today",
   "scope": "./",
