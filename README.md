@@ -14,18 +14,27 @@ The first time you open it, choose how many children you have (1–5) and enter 
 - Prompts follow each child's age (baby prompts under 18 months). Change the children any time in Settings → Our children.
 
 ## Where your diary lives
-Everything you write, every photo and video, stays on your phone (browser storage). Only the app code is on GitHub.
+Everything you write, every photo and video, is stored on your phone (browser storage). With **Write together** turned on, it is also kept in a family-diary folder on **your Google Drive**, visible only to the people you invite. Only the app code is on GitHub.
 Use Settings → **Make a backup** now and then, and keep the ZIP in Google Drive.
 Backups from the Korean edition can be restored here too.
 
-## Google Photos (one-time setup)
+## Google (one-time setup)
 1. In https://console.cloud.google.com create a project.
-2. APIs & Services → Library → **Google Photos Picker API** → Enable.
-3. OAuth consent screen → External → add your Google address as a **test user**.
+2. APIs & Services → Library → enable **Google Photos Picker API** and **Google Drive API**.
+3. OAuth consent screen → External → add your (and your partner's) Google address as a **test user**.
 4. Credentials → OAuth client ID → **Web application**; Authorized JavaScript origins: `https://eseraice.github.io`
-5. Paste the client ID into Settings → Google Photos.
+5. Paste the client ID into Settings → Google.
 
 The app only uses the Google Photos **Picker**: only the items you choose are copied to your phone.
+
+## Write together (each parent on their own phone)
+1. One parent opens Settings → Write together, enters a name (e.g. Mom) and taps **Create a family diary**. A ‘Little Days · Family diary’ folder appears in their Google Drive.
+2. Tap **Send invite email** (partner's Gmail) or **Send invite link**. The partner's address must also be a **test user** on the OAuth consent screen.
+3. The partner opens the invite link on their phone, enters a name (e.g. Dad) and taps **Join family diary**.
+4. Entries then sync both ways (when the app opens and every 45 seconds). Each parent's text is stored separately so nobody overwrites anybody; photos download when viewed.
+5. Google sign-in expires about every hour: when the chip at the top says ‘Tap to sync’, tap it.
+
+The app asks for Google Drive access so it can read and write the family-diary folder. The sign-in stays on the phone, and the app does not touch files outside that folder.
 
 ## Install
 - Android: open the address in Chrome → menu → Install app.
