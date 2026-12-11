@@ -1,10 +1,10 @@
 // Little Days — offline service worker. Bump VERSION whenever the app changes.
-const VERSION = 'little-days-v3';
+const VERSION = 'little-days-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -16,11 +16,17 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || !url.pathname.includes('/little-days/')) return;
-  const key = req.mode === 'navigate' ? './index.html' : req;
+  if (req.mode === 'navigate') {
+    // App page: always try the network first (bypassing the browser cache), fall back to the saved copy offline.
+    e.respondWith(caches.open(VERSION).then(cache => fetch(req, { cache: 'no-cache' })
+      .then(res => { if (res.ok) cache.put('./index.html', res.clone()); return res; })
+      .catch(() => cache.match('./index.html'))));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const hit = await cache.match(key, { ignoreSearch: true });
+    const hit = await cache.match(req, { ignoreSearch: true });
     const net = fetch(req).then(res => {
-      if (res.ok) cache.put(key, res.clone());
+      if (res.ok) cache.put(req, res.clone());
       return res;
     }).catch(() => hit);
     if (hit) { e.waitUntil(net); return hit; }
