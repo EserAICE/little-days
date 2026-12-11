@@ -743,6 +743,7 @@ function familyHTML(inSetup){
     <div class="lbl">Invite your partner</div>
     <label class="fld"><span>Your partner's Google (Gmail) address</span><input id="invmail" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
     <div class="acts"><button class="btn pri" data-act="faminvite">Send invite email</button><button class="btn" data-act="famshare">Send invite link</button></div>
+    <p style="margin:8px 0 0">Enter the address, then tap either button. <b>Invite email</b> has Google email your partner; <b>invite link</b> lets you send it yourself by text or chat. Either way the family-diary folder is shared with that address.</p>
     <p style="margin:8px 0 0">Also add your partner's Google address as a <b>test user</b> on the Google Cloud ‘OAuth consent screen’, or they won't be able to sign in.</p>
     <details><summary>Stop sharing on this phone</summary><p>Only this phone leaves the family diary. Entries already received stay on this phone.</p><button class="btn" data-act="famleave" style="color:#c0392b">Stop sharing</button></details></section>`}
   return `<section class="sec"><h2>${I.fam}Write together</h2>
@@ -767,17 +768,21 @@ async function createFamily(){if(!readFamForm())return;const tk=getToken(true);
     await connectFolder(f,true,false)}catch(e){toast('Could not create the family diary: '+e.message,5000)}}
 async function joinFamily(){if(!readFamForm())return;const tk=getToken(true);
   try{await tk;let f=null;
-    if(settings.invite?.f)f=await (await dfetch(DAPI+`files/${encodeURIComponent(settings.invite.f)}?fields=id,name,mimeType&supportsAllDrives=true`)).json();
+    if(settings.invite?.f){try{f=await (await dfetch(DAPI+`files/${encodeURIComponent(settings.invite.f)}?fields=id,name,mimeType&supportsAllDrives=true`)).json()}catch(e){if(/sign-in/.test(e.message))throw e;if(/\((403|404)\)/.test(e.message))throw new Error('Cannot open the family-diary folder. Ask the person who invited you to invite the Google address you are signed in with.');throw e}}
     if(!f){const fs=await dList(`mimeType='${FOLDER_MIME}' and name='${FAMILY_FOLDER}' and trashed=false and sharedWithMe`,'id,name,modifiedTime');f=fs[fs.length-1]}
     if(!f)throw new Error('Could not find the family diary you were invited to. Make sure you opened the app from the invite email or link.');
     const hasLocal=moments.length||[...notes.values()].some(n=>n.text?.trim());
     await connectFolder(f,hasLocal&&confirm('Also add the entries already on this phone to the family diary?'),true)}catch(e){toast(e.message,6000)}}
 const inviteLink=()=>`${location.origin}${location.pathname}?cid=${encodeURIComponent(settings.clientId||'')}&f=${encodeURIComponent(sync.folderId||'')}`;
 const inviteText=()=>`${settings.me?.name||'Your family'} invited you to a ‘Little Days’ family diary. Open this link on your phone and tap ‘Join family diary’.\n${inviteLink()}`;
-async function inviteSpouse(){const mail=$('#invmail')?.value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail||''))return toast("Enter your partner's Google address.");const tk=getToken(true);
-  try{await tk;await dfetch(DAPI+`files/${sync.folderId}/permissions?sendNotificationEmail=true&supportsAllDrives=true&emailMessage=${encodeURIComponent(inviteText())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:mail})});
+function invMail(){const mail=$('#invmail')?.value.trim();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail||''))return mail;toast("Enter your partner's Google (Gmail) address first. The family-diary folder is shared only with that address.",5000);$('#invmail')?.focus();return null}
+async function grantFolder(mail,notify){await dfetch(DAPI+`files/${sync.folderId}/permissions?sendNotificationEmail=${notify}&supportsAllDrives=true${notify?'&emailMessage='+encodeURIComponent(inviteText()):''}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:mail})})}
+async function inviteSpouse(){const mail=invMail();if(!mail)return;const tk=getToken(true);
+  try{await tk;await grantFolder(mail,true);
     toast(`Invite sent to ${mail}.`,4000)}catch(e){toast('Could not invite: '+e.message,5000)}}
-async function shareInvite(){const text=inviteText();
+async function shareInvite(){const mail=invMail();if(!mail)return;const tk=getToken(true);
+  try{await tk;await grantFolder(mail,false)}catch(e){return toast('Could not invite: '+e.message,5000)}
+  const text=inviteText();
   if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);toast('Invite link copied. Send it in a message.')}catch(_){prompt('Send this invite link to your partner.',inviteLink())}}
 
