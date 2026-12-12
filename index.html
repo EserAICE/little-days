@@ -592,6 +592,7 @@ const GP_SCOPE='https://www.googleapis.com/auth/photospicker.mediaitems.readonly
 const tokValid=()=>!!tok&&tok.exp>Date.now()+60000;
 let gis=null,tok=null;
 function loadGIS(){return gis||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=()=>{gis=null;rej(new Error('Could not load Google sign-in. Check your internet connection.'))};document.head.append(s)})}
+let pickAcct=false;
 function getToken(drive){
   const wantDrive=!!drive||shared();
   if(tokValid()&&(tok.drive||!wantDrive))return Promise.resolve(tok.t);
@@ -599,7 +600,7 @@ function getToken(drive){
   const ask=()=>new Promise((res0,rej0)=>{const to=setTimeout(()=>rej0(new Error('No response from Google sign-in. Please tap again.')),120000),res=v=>{clearTimeout(to);res0(v)},rej=e=>{clearTimeout(to);rej0(e)};const c=google.accounts.oauth2.initTokenClient({client_id:settings.clientId,scope:wantDrive?GP_SCOPE+' '+DRIVE_SCOPE:GP_SCOPE,
     callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));const hasDrive=(r.scope||'').includes(DRIVE_SCOPE);if(wantDrive&&!hasDrive)return rej(new Error('Please allow Google Drive access — tick every box on the sign-in screen.'));tok={t:r.access_token,exp:Date.now()+(r.expires_in||3600)*1000,drive:hasDrive};res(tok.t)},
     error_callback:e=>rej(new Error(e?.type==='popup_closed'?'The sign-in window was closed.':e?.type==='popup_failed_to_open'?'The sign-in window was blocked. Please allow pop-ups.':(e?.message||'Google sign-in failed')))});
-    c.requestAccessToken({prompt:''})});
+    c.requestAccessToken({prompt:pickAcct?'select_account':''});pickAcct=false});
 
   return window.google?.accounts?.oauth2?ask():loadGIS().then(ask);
 }
@@ -740,8 +741,11 @@ async function mergeRec(name,o){
     moments=moments.filter(x=>x.id!==m.id).concat(m);tombs.delete(m.id);await dbPut('moments',m);return true}
   return false}
 async function pull(){
-  const since=sync.since?new Date(Date.parse(sync.since)-6e5).toISOString():'1970-01-01T00:00:00Z';
-  const files=await dList(`'${sync.folderId}' in parents and trashed=false and modifiedTime > '${since}'`,'id,name,modifiedTime');
+
+  try{await dfetch(DAPI+'files/'+encodeURIComponent(sync.folderId)+'?fields=id&supportsAllDrives=true')}
+  catch(e){if(/\((403|404)\)/.test(e.message))throw new Error(`The Google account you are signed in with (${sync.acct||'?'}) cannot open the family-diary folder. In Settings → Write together, tap ‘Sign in with another Google account’ and pick the invited account.`);throw e}
+
+  const files=await dList(`'${sync.folderId}' in parents and trashed=false`,'id,name,modifiedTime');
   const order=f=>f.name==='family.json'?0:f.name.endsWith('.json')?1:2;files.sort((a,b)=>order(a)-order(b));
   let ch=false,max=sync.since||'';
   for(const f of files){sync.ids[f.name]=f.id;if(f.modifiedTime>max)max=f.modifiedTime;if(sync.seen[f.name]===f.modifiedTime)continue;
@@ -755,8 +759,9 @@ function syncNow(interactive){
   if(!navigator.onLine){syncSt='off';updateBadge();return Promise.resolve()}
   if(!tokValid()&&!interactive){syncSt='login';updateBadge();return Promise.resolve()}
   syncing=(async()=>{const tk=getToken(true);syncSt='run';updateBadge();
-    try{await tk;const ch=await pull();if(ch)afterPull();await push();sync.last=Date.now();await saveSync();syncSt='idle'}
-    catch(e){syncSt=tokValid()?'err':'login';if(interactive)toast('Sync failed: '+e.message,5000)}
+    try{await tk;if(!sync.acct||!tok.email){try{const a=await (await dfetch(DAPI+'about?fields=user(emailAddress)')).json();tok.email=sync.acct=a.user?.emailAddress||''}catch(_){}}
+      const ch=await pull();if(ch)afterPull();await push();sync.last=Date.now();sync.lastErr='';await saveSync();syncSt='idle'}
+    catch(e){syncSt=tokValid()?'err':'login';sync.lastErr=e.message;saveSync().catch(()=>{});if(interactive)toast('Sync failed: '+e.message,5000)}
     finally{syncing=null;updateBadge()}})();
   return syncing}
 function afterPull(){if(view==='setup'&&KL.length){location.hash='#today';route();return}
@@ -795,7 +800,9 @@ function familyHTML(inSetup){
     <p><span class="ok">● Connected to the family diary</span><br>Saved together in the ‘${esc(sync.folderName||'')}’ folder on Google Drive.${sync.last?` Last sync: ${new Date(sync.last).toLocaleString('en-US',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}</p>
     ${settings.invite&&settings.invite.f!==sync.folderId?`<p class="ok">You were invited to another family diary. If you move to it, the entries on this phone move with you.</p><div class="acts"><button class="btn pri" data-act="famswitch">Move to the invited diary</button></div>`:''}
     <p>Writing together: ${mem.map(([id,m])=>esc(m.name||'?')+(id===meId()?' (me)':'')).join(', ')||'-'}</p>
+    <p>Signed-in Google account: <b>${esc(sync.acct||'-')}</b>${sync.lastErr?`<br><span style="color:#c0392b">Last error: ${esc(sync.lastErr)}</span>`:''}<br>Entries on this phone: mine ${[...notes.values()].filter(n=>n.by===meId()&&n.text?.trim()).length} · partner's ${[...notes.values()].filter(n=>n.by!==meId()&&n.text?.trim()).length}</p>
     ${nameF}<div class="acts"><button class="btn" data-act="mynamesave">Save name</button><button class="btn pri" data-act="sync">${I.cloud}Sync now</button></div>
+    <div class="acts"><button class="btn" data-act="acctswitch">Sign in with another Google account</button><button class="btn" data-act="resync">Download everything again</button></div>
     <div class="lbl">Invite your partner</div>
     <label class="fld"><span>Your partner's Google (Gmail) address</span><input id="invmail" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
     <div class="acts"><button class="btn pri" data-act="faminvite">Send invite email</button><button class="btn" data-act="famshare">Send invite link</button></div>
@@ -948,6 +955,8 @@ document.addEventListener('click',async e=>{
     case 'famshare':shareInvite();break;
     case 'mynamesave':{const v=$('#myname').value.trim();if(!v)return toast('Enter your name (e.g. Mom).');settings.me.name=v;settings.members=settings.members||{};settings.members[meId()]={name:v,upd:Date.now()};await dbPut('kv',settings,'settings');enqueue('family');toast('Saved.');break}
     case 'famswitch':{const tk=getToken(true).catch(e=>e);if(confirm('Leave the current family diary and join the one you were invited to? Entries on this phone stay here.')){await tk;const old=sync;sync={};await joinFamily();if(!shared()){sync=old;await saveSync()}render()}break}
+    case 'acctswitch':tok=null;pickAcct=true;sync.acct='';syncNow(true).then(()=>{if(view==='settings')render()});break;
+    case 'resync':sync.seen={};syncNow(true).then(()=>{render();if(!sync.lastErr)toast('Family diary downloaded again.')});break;
     case 'famleave':if(confirm('Stop sharing on this phone? Entries already received stay here.')){sync={};await dbPut('kv',sync,'sync');render();toast('Sharing stopped.')}break;
     case 'kcount':{const n=+b.dataset.n;while(draft.length<n)draft.push(newKid());draft.length=n;redrawKids();break}
     case 'backup':backup();break;
