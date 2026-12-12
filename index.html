@@ -793,6 +793,7 @@ function familyHTML(inSetup){
   if(shared()){const mem=Object.entries(settings.members||{});
     return `<section class="sec"><h2>${I.fam}Write together</h2>
     <p><span class="ok">● Connected to the family diary</span><br>Saved together in the ‘${esc(sync.folderName||'')}’ folder on Google Drive.${sync.last?` Last sync: ${new Date(sync.last).toLocaleString('en-US',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}</p>
+    ${settings.invite&&settings.invite.f!==sync.folderId?`<p class="ok">You were invited to another family diary. If you move to it, the entries on this phone move with you.</p><div class="acts"><button class="btn pri" data-act="famswitch">Move to the invited diary</button></div>`:''}
     <p>Writing together: ${mem.map(([id,m])=>esc(m.name||'?')+(id===meId()?' (me)':'')).join(', ')||'-'}</p>
     ${nameF}<div class="acts"><button class="btn" data-act="mynamesave">Save name</button><button class="btn pri" data-act="sync">${I.cloud}Sync now</button></div>
     <div class="lbl">Invite your partner</div>
@@ -824,12 +825,14 @@ async function createFamily(){if(!readFamForm())return;const tk=getToken(true);
 async function joinFamily(){if(!readFamForm())return;const tk=getToken(true);
   try{await tk;let f=null;
     if(settings.invite?.f){try{f=await (await dfetch(DAPI+`files/${encodeURIComponent(settings.invite.f)}?fields=id,name,mimeType&supportsAllDrives=true`)).json()}catch(e){if(/sign-in/.test(e.message))throw e;if(/\((403|404)\)/.test(e.message))throw new Error('Cannot open the family-diary folder. Ask the person who invited you to invite the Google address you are signed in with.');throw e}}
-    if(!f){const fs=await dList(`mimeType='${FOLDER_MIME}' and name='${FAMILY_FOLDER}' and trashed=false and sharedWithMe`,'id,name,modifiedTime');f=fs[fs.length-1]}
+    if(!f){const fs=await dList(`mimeType='${FOLDER_MIME}' and (${ALL_FOLDERS.map(n=>`name='${n}'`).join(' or ')}) and trashed=false and sharedWithMe`,'id,name,modifiedTime');f=fs[fs.length-1]}
     if(!f)throw new Error('Could not find the family diary you were invited to. Make sure you opened the app from the invite email or link.');
     const hasLocal=moments.length||[...notes.values()].some(n=>n.text?.trim());
     await connectFolder(f,hasLocal&&confirm('Also add the entries already on this phone to the family diary?'),true)}catch(e){toast(e.message,6000)}}
-const inviteLink=()=>`${location.origin}${location.pathname}?cid=${encodeURIComponent(settings.clientId||'')}&f=${encodeURIComponent(sync.folderId||'')}`;
-const inviteText=()=>`${settings.me?.name||'Your family'} invited you to a ‘Little Days’ family diary. Open this link on your phone and tap ‘Join family diary’.\n${inviteLink()}`;
+
+const ALT_ED={path:'yuljae/',label:'Korean edition'},ALL_FOLDERS=['\uC544\uC774 \uD558\uB8E8 \u00B7 \uAC00\uC871 \uC77C\uAE30','Little Days \u00B7 Family diary'];
+const inviteLink=alt=>`${location.origin}${alt?location.pathname.replace(/[^/]+\/(index\.html)?$/,'')+ALT_ED.path:location.pathname}?cid=${encodeURIComponent(settings.clientId||'')}&f=${encodeURIComponent(sync.folderId||'')}`;
+const inviteText=()=>`${settings.me?.name||'Your family'} invited you to a ‘Little Days’ family diary. Open this link on your phone and tap ‘Join family diary’.\n${inviteLink()}\n\nFor the ${ALT_ED.label}, open this link:\n${inviteLink(true)}`;
 function invMail(){const mail=$('#invmail')?.value.trim();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail||''))return mail;toast("Enter your partner's Google (Gmail) address first. The family-diary folder is shared only with that address.",5000);$('#invmail')?.focus();return null}
 async function grantFolder(mail,notify){await dfetch(DAPI+`files/${sync.folderId}/permissions?sendNotificationEmail=${notify}&supportsAllDrives=true${notify?'&emailMessage='+encodeURIComponent(inviteText()):''}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:mail})})}
 async function inviteSpouse(){const mail=invMail();if(!mail)return;const tk=getToken(true);
@@ -944,6 +947,7 @@ document.addEventListener('click',async e=>{
     case 'faminvite':inviteSpouse();break;
     case 'famshare':shareInvite();break;
     case 'mynamesave':{const v=$('#myname').value.trim();if(!v)return toast('Enter your name (e.g. Mom).');settings.me.name=v;settings.members=settings.members||{};settings.members[meId()]={name:v,upd:Date.now()};await dbPut('kv',settings,'settings');enqueue('family');toast('Saved.');break}
+    case 'famswitch':{const tk=getToken(true).catch(e=>e);if(confirm('Leave the current family diary and join the one you were invited to? Entries on this phone stay here.')){await tk;const old=sync;sync={};await joinFamily();if(!shared()){sync=old;await saveSync()}render()}break}
     case 'famleave':if(confirm('Stop sharing on this phone? Entries already received stay here.')){sync={};await dbPut('kv',sync,'sync');render();toast('Sharing stopped.')}break;
     case 'kcount':{const n=+b.dataset.n;while(draft.length<n)draft.push(newKid());draft.length=n;redrawKids();break}
     case 'backup':backup();break;
@@ -973,9 +977,9 @@ async function loadAll(){
 (async()=>{
   try{db=await openDB();await loadAll()}catch(e){sv().innerHTML=`<div class="empty">Could not open storage.<br>${esc(e.message)}<br>(It does not work in private/incognito mode.)</div>`;return}
   const qp=new URLSearchParams(location.search);
-  if(qp.get('cid')){settings.clientId=qp.get('cid');if(qp.get('f')&&!shared())settings.invite={f:qp.get('f')};await dbPut('kv',settings,'settings')}
+  if(qp.get('cid')){settings.clientId=qp.get('cid');if(qp.get('f')&&qp.get('f')!==sync.folderId)settings.invite={f:qp.get('f')};await dbPut('kv',settings,'settings')}
   if(settings.clientId&&navigator.onLine)loadGIS().catch(()=>{});
-  history.replaceState(null,'',location.pathname+(location.hash||'#today'));
+  history.replaceState(null,'',location.pathname+(qp.get('f')&&settings.invite&&KL.length?'#settings':(location.hash||'#today')));
   route();
   if(shared()){syncSt='login';updateBadge();syncNow(false)}
   setInterval(()=>{if(shared()&&tokValid()&&document.visibilityState==='visible')syncNow(false)},45000);
