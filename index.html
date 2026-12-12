@@ -668,6 +668,10 @@ let syncSt='idle',syncing=null,needRender=false;
 async function saveSync(){await dbPut('kv',sync,'sync')}
 const kick=debounce(()=>syncNow(false),2500);
 function enqueue(...keys){if(!shared())return;sync.out=sync.out||[];for(const k of keys)if(!sync.out.includes(k))sync.out.push(k);saveSync();updateBadge();kick()}
+function enqueueMine(){if(!shared())return;const me=meId(),k=['family'];for(const n of notes.values())if(n.by===me&&n.text?.trim())k.push('n:'+n.id);
+  for(const m of moments)if(!m.by||m.by===me){k.push('m:'+m.id);for(const id of m.media){const x=media.get(id);if(x?.thumb)k.push('t:'+id);if(x?.blob)k.push('b:'+id)}}enqueue(...k)}
+
+const recSig=k=>k==='family'?JSON.stringify([settings.kids,settings.kidsUpd,settings.members]):k[0]==='n'?JSON.stringify(notes.get(k.slice(2))||null):k[0]==='m'?JSON.stringify(moments.find(x=>x.id===k.slice(2))||tombs.get(k.slice(2))||null):'';
 function enqueueAll(){if(!shared())return;const k=['family'];for(const n of notes.values())if(n.text?.trim())k.push('n:'+n.id);
   for(const m of moments){k.push('m:'+m.id);for(const id of m.media){const x=media.get(id);if(x?.thumb)k.push('t:'+id);if(x?.blob)k.push('b:'+id)}}enqueue(...k)}
 const tmo=ms=>window.AbortSignal?.timeout?AbortSignal.timeout(ms):undefined;
@@ -725,8 +729,9 @@ async function push(){
     else if(kind==='m'){const m=moments.find(x=>x.id===id)||tombs.get(id);if(m){name=`m_${id}.json`;blob=jblob(m.deleted?m:{...m,mm:Object.fromEntries(m.media.filter(i=>media.has(i)).map(i=>{const{kind,type,w,h,dur,taken}=media.get(i);return[i,{kind,type,w,h,dur,taken}]}))})}}
     else if(kind==='t'||kind==='b'){rec=media.get(id);const nm=(kind==='t'?'thumb_':'media_')+id,b=kind==='t'?rec?.thumb:rec?.blob;if(b&&!sync.ids[nm]){name=nm;blob=b;type=kind==='t'?'image/jpeg':(rec.type||b.type||'application/octet-stream')}}
     else if(kind==='x'){const fid=sync.ids[id];if(fid){try{await dfetch(DAPI+'files/'+fid+'?supportsAllDrives=true',{method:'DELETE'})}catch(e){if(/sign-in/.test(e.message))throw e}delete sync.ids[id];delete sync.seen[id]}}
-    if(name){const r=await dUpload(name,blob,type,sync.ids[name]);sync.ids[name]=r.id;sync.seen[name]=r.modifiedTime;if(kind==='b'&&rec){rec.fileId=r.id;await dbPut('media',rec)}}
-    sync.out=sync.out.filter(x=>x!==key);await saveSync();updateBadge()}
+    const sig0=recSig(key);
+    if(name){let r;try{r=await dUpload(name,blob,type,sync.ids[name])}catch(e){if(!(sync.ids[name]&&/\(404\)/.test(e.message)))throw e;delete sync.ids[name];r=await dUpload(name,blob,type)}sync.ids[name]=r.id;sync.seen[name]=r.modifiedTime;if(kind==='b'&&rec){rec.fileId=r.id;await dbPut('media',rec)}}
+    if(recSig(key)===sig0)sync.out=sync.out.filter(x=>x!==key);await saveSync();updateBadge()}
   if(sync.out?.some(isBig))bigLane()}
 async function mergeRec(name,o){
   if(name==='family.json'){let ch=false;settings.members=settings.members||{};
@@ -802,7 +807,7 @@ function familyHTML(inSetup){
     <p>Writing together: ${mem.map(([id,m])=>esc(m.name||'?')+(id===meId()?' (me)':'')).join(', ')||'-'}</p>
     <p>Signed-in Google account: <b>${esc(sync.acct||'-')}</b>${sync.lastErr?`<br><span style="color:#c0392b">Last error: ${esc(sync.lastErr)}</span>`:''}<br>Entries on this phone: mine ${[...notes.values()].filter(n=>n.by===meId()&&n.text?.trim()).length} · partner's ${[...notes.values()].filter(n=>n.by!==meId()&&n.text?.trim()).length}</p>
     ${nameF}<div class="acts"><button class="btn" data-act="mynamesave">Save name</button><button class="btn pri" data-act="sync">${I.cloud}Sync now</button></div>
-    <div class="acts"><button class="btn" data-act="acctswitch">Sign in with another Google account</button><button class="btn" data-act="resync">Download everything again</button></div>
+    <div class="acts"><button class="btn" data-act="acctswitch">Sign in with another Google account</button><button class="btn" data-act="resync">Resync everything</button></div>
     <div class="lbl">Invite your partner</div>
     <label class="fld"><span>Your partner's Google (Gmail) address</span><input id="invmail" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
     <div class="acts"><button class="btn pri" data-act="faminvite">Send invite email</button><button class="btn" data-act="famshare">Send invite link</button></div>
@@ -956,7 +961,7 @@ document.addEventListener('click',async e=>{
     case 'mynamesave':{const v=$('#myname').value.trim();if(!v)return toast('Enter your name (e.g. Mom).');settings.me.name=v;settings.members=settings.members||{};settings.members[meId()]={name:v,upd:Date.now()};await dbPut('kv',settings,'settings');enqueue('family');toast('Saved.');break}
     case 'famswitch':{const tk=getToken(true).catch(e=>e);if(confirm('Leave the current family diary and join the one you were invited to? Entries on this phone stay here.')){await tk;const old=sync;sync={};await joinFamily();if(!shared()){sync=old;await saveSync()}render()}break}
     case 'acctswitch':tok=null;pickAcct=true;sync.acct='';syncNow(true).then(()=>{if(view==='settings')render()});break;
-    case 'resync':sync.seen={};syncNow(true).then(()=>{render();if(!sync.lastErr)toast('Family diary downloaded again.')});break;
+    case 'resync':sync.seen={};enqueueMine();syncNow(true).then(()=>{render();if(!sync.lastErr)toast('Re-sent your entries and downloaded the whole family diary again.')});break;
     case 'famleave':if(confirm('Stop sharing on this phone? Entries already received stay here.')){sync={};await dbPut('kv',sync,'sync');render();toast('Sharing stopped.')}break;
     case 'kcount':{const n=+b.dataset.n;while(draft.length<n)draft.push(newKid());draft.length=n;redrawKids();break}
     case 'backup':backup();break;
