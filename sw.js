@@ -1,5 +1,5 @@
 // Little Days — offline service worker. Bump VERSION whenever the app changes.
-const VERSION = 'little-days-v15';
+const VERSION = 'little-days-v16';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 

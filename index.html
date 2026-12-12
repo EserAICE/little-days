@@ -768,10 +768,12 @@ async function mergeRec(name,o){
   return false}
 async function pull(){
 
-  try{await dfetch(DAPI+'files/'+encodeURIComponent(sync.folderId)+'?fields=id&supportsAllDrives=true')}
+  let fol={};try{fol=await (await dfetch(DAPI+'files/'+encodeURIComponent(sync.folderId)+'?fields=id,ownedByMe&supportsAllDrives=true')).json()}
   catch(e){if(/\((403|404)\)/.test(e.message))throw new Error(`The Google account you are signed in with (${sync.acct||'?'}) cannot open the family-diary folder. In Settings → Write together, tap ‘Sign in with another Google account’ and pick the invited account.`);throw e}
 
   const files=await listFolder();
+
+  if(!files.length&&fol.ownedByMe===false)throw new Error('The files inside the family diary folder are hidden. Google Drive may have moved the share to Spam. In the Google Drive app, open the ≡ menu → Spam, find this folder and tap Not spam.');
   const order=f=>f.name==='family.json'?0:f.name.endsWith('.json')?1:2;files.sort((a,b)=>order(a)-order(b));
   let ch=false,max=sync.since||'';const todo=files.filter(f=>sync.seen[f.name]!==f.modifiedTime).length;let got=0;
   for(const f of files){sync.ids[f.name]=f.id;if(f.modifiedTime>max)max=f.modifiedTime;if(sync.seen[f.name]===f.modifiedTime)continue;
