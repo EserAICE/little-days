@@ -676,11 +676,12 @@ function enqueueAll(){if(!shared())return;const k=['family'];for(const n of note
   for(const m of moments){k.push('m:'+m.id);for(const id of m.media){const x=media.get(id);if(x?.thumb)k.push('t:'+id);if(x?.blob)k.push('b:'+id)}}enqueue(...k)}
 const tmo=ms=>window.AbortSignal?.timeout?AbortSignal.timeout(ms):undefined;
 
+const reqKind=(url,get)=>/upload|\/session\//.test(url)?'while uploading':/alt=media/.test(url)?'while downloading a file':get?'while listing':'while updating';
 async function dfetch(url,opt={}){if(!tokValid())throw new Error('Google sign-in expired. Please tap again.');const t=tok.t,get=!opt.method||opt.method==='GET';let r;
 
   for(let i=0;;i++){try{r=await fetch(url,{signal:/alt=media/.test(url)?undefined:tmo(90000),...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});break}
-    catch(e){if(e?.name==='AbortError'||e?.name==='TimeoutError'){if(get&&i<2)continue;throw new Error('The connection is too slow to respond. Will sync again shortly.')}
-      if(get&&i<2){await new Promise(z=>setTimeout(z,1500*(i+1)));continue}throw new Error('Unstable internet connection, could not sync. Will try again shortly.')}}
+    catch(e){if(e?.name==='AbortError'||e?.name==='TimeoutError'){if(get&&i<2)continue;const x=new Error('The connection is too slow to respond ('+reqKind(url,get)+'). Will sync again shortly.');x.net=1;throw x}
+      if(get&&i<2){await new Promise(z=>setTimeout(z,1500*(i+1)));continue}const x=new Error('Unstable internet connection, could not sync ('+reqKind(url,get)+'). Will try again shortly.');x.net=1;throw x}}
   if(r.status===401){tok=null;throw new Error('Google sign-in expired. Please tap again.')}
   if(!r.ok){let msg='';try{msg=(await r.json()).error?.message||''}catch(_){}throw new Error(`Google Drive error (${r.status}) ${msg}`)}return r}
 async function dList(q,fields){let out=[],pt='';do{const u=new URLSearchParams({q,fields:`nextPageToken,files(${fields})`,pageSize:'1000',orderBy:'modifiedTime',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(pt)u.set('pageToken',pt);
@@ -783,14 +784,18 @@ async function pull(){
     else if(f.name.startsWith('media_')){const m=media.get(f.name.slice(6));if(!m)continue;if(!m.blob&&m.fileId!==f.id){m.fileId=f.id;await dbPut('media',m)}}
     sync.seen[f.name]=f.modifiedTime}
   prog=null;sync.since=max;await saveSync();return ch}
+var hiddenAt=0,netFails=0;
 function syncNow(interactive){
   if(!shared())return Promise.resolve();if(syncing)return syncing;
   if(!navigator.onLine){syncSt='off';updateBadge();return Promise.resolve()}
   if(!tokValid()&&!interactive){syncSt='login';updateBadge();return Promise.resolve()}
-  syncing=(async()=>{const tk=getToken(true);syncSt='run';updateBadge();
+  syncing=(async()=>{const tk=getToken(true),t0=Date.now();syncSt='run';updateBadge();
     try{await tk;if(!sync.acct||!tok.email){try{const a=await (await dfetch(DAPI+'about?fields=user(emailAddress)')).json();tok.email=sync.acct=a.user?.emailAddress||''}catch(_){}}
-      const ch=await pull();if(ch)afterPull();await push();sync.last=Date.now();sync.lastErr='';await saveSync();syncSt='idle'}
-    catch(e){syncSt=tokValid()?'err':'login';sync.lastErr=e.message;saveSync().catch(()=>{});if(interactive)toast('Sync failed: '+e.message,5000)}
+      const ch=await pull();if(ch)afterPull();await push();sync.last=Date.now();sync.lastErr='';netFails=0;await saveSync();syncSt='idle'}
+    catch(e){
+
+      if(e.net&&!interactive&&(hiddenAt>t0||document.hidden||++netFails<3)){syncSt='idle';if(!document.hidden)setTimeout(()=>syncNow(false),8000*netFails||8000);return}
+      netFails=0;syncSt=tokValid()?'err':'login';sync.lastErr=e.message;saveSync().catch(()=>{});if(interactive)toast('Sync failed: '+e.message,5000)}
     finally{syncing=null;prog=null;updateBadge()}})();
   return syncing}
 function afterPull(){if(view==='setup'&&KL.length){location.hash='#today';route();return}
@@ -1021,7 +1026,7 @@ document.addEventListener('change',e=>{if(e.target.id==='eddate'&&ed&&e.target.v
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='edstory'||t.id==='edtitle')syncEd();if(draft&&t.dataset.kn)draft[+t.dataset.kn].name=t.value;if(draft&&t.dataset.kb)draft[+t.dataset.kb].birth=t.value});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='settings')renderSettings()});
 
-let lastDay=today();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&shared())syncNow(false);if(document.visibilityState==='visible'&&today()!==lastDay){if(cur===lastDay)cur=today();lastDay=today();if(!ovs.length)render()}});
+let lastDay=today();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();if(document.visibilityState==='visible'&&shared())syncNow(false);if(document.visibilityState==='visible'&&today()!==lastDay){if(cur===lastDay)cur=today();lastDay=today();if(!ovs.length)render()}});
 
 
 async function loadAll(){
